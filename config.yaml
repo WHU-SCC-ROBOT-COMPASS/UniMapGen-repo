@@ -1,0 +1,97 @@
+# UniMapGen Configuration
+# Paper: UniMapGen: A Generative Framework for Large-Scale Map Construction from Multi-modal Data
+
+training:
+  # Training hyperparameters
+  batch_size: 32
+  epochs: 6
+  learning_rate: 2.0e-5
+  weight_decay: 0.1
+  warmup_steps: 100
+  optimizer: adamw
+  precision: bf16  # BF16 mixed precision training with DeepSpeed
+
+model:
+  # LLM backbone
+  llm_name: Qwen2.5-1.5B
+  llm_hidden_size: 1512
+  llm_num_layers: 28
+  llm_num_heads: 12
+  llm_context_length: 32768
+  llm_generation_length: 8192
+
+  # BEV Encoder (Dinov2)
+  bev_encoder: ViT-Large-14
+  bev_hidden_size: 1024
+  bev_num_layers: 24
+  bev_num_heads: 16
+  bev_mlp_size: 4096
+  bev_patch_size: 14
+  bev_params: 307M
+
+  # PV Encoder (Qwen2-VL-2B ViT)
+  pv_encoder: Qwen2-VL-ViT
+  pv_hidden_size: 1536
+  pv_num_layers: 32
+  pv_num_heads: 16
+  pv_mlp_size: 6144
+  pv_params: 675M
+
+data:
+  # OpenSatMap20 dataset
+  dataset_name: OpenSatMap20
+  image_size: 4096
+  image_resolution: 0.15  # 0.15 m/pixel at level-20
+  train_images: 1180
+  val_images: 393
+  patch_size: 896  # Input patch size for training
+  pv_max_frames: 10  # Maximum PV frames per satellite image
+  pv_image_size: [644, 364]  # [H, W]
+
+  # Equidistant sampling
+  sampling_distance: 6  # meters
+
+  # Data augmentation
+  crop_stride_1: 664
+  crop_stride_2: 544
+  crop_angle_list: [0, 15, 30, 45, 60, 75]
+  rotation_list: [0, 90, 180, 270]
+  augmentation_patches: 700000
+
+map:
+  # Map categories
+  categories:
+    - Curb
+    - Lane line
+    - Virtual Line
+
+  # Line attributes
+  line_types:
+    - solid line
+    - thick solid line
+    - dashed line
+    - short dashed line
+    - others
+
+  # State update
+  state_update_strategy: left-to-right, top-to-bottom
+  be_update: true  # Enable state update
+
+  # Map representation
+  line_width: 6  # pixels for evaluation
+
+evaluation:
+  # Metrics
+  metrics:
+    - mIoU  # semantic-level
+    - AP    # instance-level
+    - Chamfer_AP  # Chamfer distance threshold
+
+  # AP thresholds
+  ap_mask_thresholds: [50, 75]
+  ap_chamfer_distances: [0.9, 1.5, 3.0, 4.5]  # meters
+
+hardware:
+  num_gpus: 32
+  gpu_model: NVIDIA H20
+  inference_gpu: NVIDIA 3090  # Can run inference on single 3090
